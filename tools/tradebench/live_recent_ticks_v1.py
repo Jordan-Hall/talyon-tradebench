@@ -201,11 +201,11 @@ def fetch_binance_synced_m15(label: str, pair: str, unseen: bool) -> dict[str, A
     n_trades = np.array([float(r[8]) for r in rows], dtype=np.float64)
     tb_vol = np.array([float(r[9]) for r in rows], dtype=np.float64)
     tick_cvd = np.clip(((tb_vol - np.maximum(v - tb_vol, 0.0)) / np.maximum(v, 1e-9)) * 2.5, -3.0, 3.0)
-    # STRICTLY CAUSAL per-bar spread + slippage estimator: widens naturally during volatility spikes!
-    causal_spread = np.maximum(c * 0.0001, (h - l) * 0.02)
+    # STRICTLY CAUSAL per-bar spread + realistic 10 bps round-turn exchange taker fee floor (zero look-ahead!):
+    causal_spread = np.maximum(c * 0.0010, (h - l) * 0.02)
 
     return {
-        "symbol": label, "source": "Binance_M15_TradeAgg_CausalSpread", "timeframe": "M15_TRADE_AGG",
+        "symbol": label, "source": "Binance_M15_HeuristicSpread_10bpsTaker", "timeframe": "M15_TRADE_AGG",
         "zero_shot_unseen": unseen, "ts": ts, "o": o, "h": h, "l": l, "c": c, "v": n_trades,
         "real_spread": causal_spread, "real_tick_cvd": tick_cvd, "total_raw_ticks": int(n_trades.sum()),
         "start_utc": dt.datetime.fromtimestamp(int(ts[0]), tz=dt.timezone.utc).strftime("%Y-%m-%d %H:%M"),

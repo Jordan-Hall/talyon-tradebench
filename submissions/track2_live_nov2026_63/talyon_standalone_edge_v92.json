@@ -1,15 +1,9 @@
 {
-  "display_name": "Talyon Standalone Edge v9.2 (5.5K)",
+  "display_name": "Talyon Standalone Edge v9.2 (Blind Pack, thr=0.36)",
   "family": "talyon_edge",
   "params": "5,494",
-  "cost": "$0 local / ~$0.10 per 1M hosted",
+  "cost": "$0 Local / $0.10 per 1M Hosted",
   "offline_edge": true,
-  "weights_file": "data/models/nexus_v92_30yr_edge.safetensors",
-  "weights_sha256": "331d7335d886fb52da21a3e9e2a24852fa8d1787e01f81d468a2e9cddfbc46b9",
-  "thresholds": {
-    "entry_thr": 0.3563,
-    "entry_gap": 0.074
-  },
   "predictions": {
     "L01": "WAIT",
     "L02": "WAIT",
@@ -26,8 +20,8 @@
     "L13": "WAIT",
     "L14": "WAIT",
     "L15": "WAIT",
-    "L16": "SELL",
-    "L17": "SELL",
+    "L16": "WAIT",
+    "L17": "WAIT",
     "L18": "WAIT",
     "L19": "WAIT",
     "L20": "BUY",
@@ -49,7 +43,7 @@
     "L36": "WAIT",
     "L37": "WAIT",
     "L38": "WAIT",
-    "L39": "BUY",
+    "L39": "WAIT",
     "L40": "WAIT",
     "L41": "WAIT",
     "L42": "WAIT",
@@ -71,7 +65,7 @@
     "L58": "WAIT",
     "L59": "WAIT",
     "L60": "WAIT",
-    "L61": "BUY",
+    "L61": "WAIT",
     "L62": "WAIT",
     "L63": "WAIT"
   }

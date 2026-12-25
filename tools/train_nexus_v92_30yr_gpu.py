@@ -198,7 +198,8 @@ def build_universal_16f(
 
     for i in range(60, n - horizon - 1):
         risk = max(atr14[i] * 1.25, 1e-9)
-        cost1 = float(spr_atr[i]) * atr14[i] if real_spread is not None else cost_atr * atr14[i]
+        # Keep X[:, 14] clipped to [0, 0.5] for bounded neural input, BUT deduct UNCLIPPED real_spread in PnL!
+        cost1 = float(real_spread[i]) if real_spread is not None else cost_atr * atr14[i]
         c_r = float(cost1 / risk)
         l_out, s_out = None, None
         lh, sh = horizon, horizon
