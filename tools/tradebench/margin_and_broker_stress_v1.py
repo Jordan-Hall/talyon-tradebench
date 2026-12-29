@@ -74,7 +74,8 @@ def _rollover_nights_crossed(ts_open: int, ts_close: int, asset: str) -> float:
     d1 = (ts_close + 7200) // 86400
     for d_id in range(d0 + 1, d1 + 1):
         wd = dt.datetime.fromtimestamp(d_id * 86400 - 7200, tz=dt.timezone.utc).weekday()
-        nights += 3.0 if wd == 2 else 1.0
+        # Wednesday's triple charge already covers the weekend, so Saturday and Sunday are free (7 nights a week).
+        nights += 3.0 if wd == 2 else (0.0 if wd >= 5 else 1.0)
     return nights
 
 
@@ -340,6 +341,11 @@ def main() -> None:
         ("gemini_4_hydrogen", "Google Gemini 4 Hydrogen"),
         ("gemini_orch_neon", "Google Orchestrator Neon"),
         ("gemini_orch_carbon", "Google Orchestrator Carbon"),
+        ("claude_opus_5_6", "Anthropic Claude Opus 5.6"),
+        ("claude_opus_5_5", "Anthropic Claude Opus 5.5"),
+        ("claude_sonnet_5_6", "Anthropic Claude Sonnet 5.6"),
+        ("claude_sonnet_5_5", "Anthropic Claude Sonnet 5.5"),
+        ("claude_haiku_5_5", "Anthropic Claude Haiku 5.5"),
     ]:
         merged, warn, strict_wf = _load_wf_resp(wf_resp_dir, slug)
         if len(merged) == n_calls:

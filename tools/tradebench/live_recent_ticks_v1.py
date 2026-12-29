@@ -134,8 +134,8 @@ def fetch_histdata_synced_ticks_m15(label: str, slug: str, unseen: bool) -> dict
 
                 rec = bars.get(bkt)
                 if rec is None:
-                    # [o_mid, h_mid, l_mid, c_mid, cnt, sum_spr, signed_quote_ticks, o_bid, o_ask, h_bid, l_bid, h_ask, l_ask]
-                    bars[bkt] = [mid, mid, mid, mid, 1.0, spr, last_dir, bid, ask, bid, bid, ask, ask]
+                    # [o_mid, h_mid, l_mid, c_mid, cnt, sum_spr, signed_quote_ticks, o_bid, o_ask, h_bid, l_bid, h_ask, l_ask, c_bid, c_ask]
+                    bars[bkt] = [mid, mid, mid, mid, 1.0, spr, last_dir, bid, ask, bid, bid, ask, ask, bid, ask]
                 else:
                     if mid > rec[1]: rec[1] = mid
                     if mid < rec[2]: rec[2] = mid
@@ -144,6 +144,7 @@ def fetch_histdata_synced_ticks_m15(label: str, slug: str, unseen: bool) -> dict
                     if bid < rec[10]: rec[10] = bid
                     if ask > rec[11]: rec[11] = ask
                     if ask < rec[12]: rec[12] = ask
+                    rec[13] = bid; rec[14] = ask
 
     if len(bars) < 140:
         return None
@@ -151,7 +152,7 @@ def fetch_histdata_synced_ticks_m15(label: str, slug: str, unseen: bool) -> dict
     ts = np.array(keys, dtype=np.int64)
     mat = np.array([bars[k] for k in keys], dtype=np.float64)
     o, h, l, c, cnt, sum_spr, s_ticks = mat[:, 0], mat[:, 1], mat[:, 2], mat[:, 3], mat[:, 4], mat[:, 5], mat[:, 6]
-    bid_ask_ohlc = (mat[:, 7], mat[:, 8], mat[:, 9], mat[:, 10], mat[:, 11], mat[:, 12])
+    bid_ask_ohlc = tuple(mat[:, k] for k in range(7, 15))
     real_spread = sum_spr / np.maximum(cnt, 1.0)
     quote_tick_ofi = np.clip((s_ticks / np.maximum(cnt, 1.0)) * 3.0, -3.0, 3.0)
     return {

@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
+# Retail leverage caps (ESMA/FCA): 30:1 only for pairs of USD, EUR, JPY, GBP, CAD and CHF; 20:1 for other pairs, gold
+# and major indices; 2:1 for crypto. AUDUSD is therefore 20:1 while EURJPY and GBPJPY are 30:1.
 # Canonical empirical broker specifications (retail CFD / Raw ECN industry standards)
 # `key_embedded_bps`: spread already deducted inside pre-built Track 3/4/6 private keys (`nv5` used 2.0 bps crypto, ~0.8 bps FX/index)
 BROKER_SPECS: dict[str, dict[str, Any]] = {
@@ -37,7 +39,7 @@ BROKER_SPECS: dict[str, dict[str, Any]] = {
     "AUDUSD": {
         "raw_bps": 1.36, "p90_bps": 1.66, "std_markup_bps": 1.10, "key_embedded_bps": 1.36,
         "rt_comm_per_minlot": 0.07, "swap_l_bps": 1.4, "swap_s_bps": 0.9,
-        "min_lot_notional": 660.0, "esma_lev": 30.0, "std_lev": 30.0,
+        "min_lot_notional": 660.0, "esma_lev": 20.0, "std_lev": 20.0,
         "min_sl_usd": 2.80, "asset": "fx", "hold_sec": 16 * 3600,
     },
     "USDCAD": {
@@ -49,13 +51,13 @@ BROKER_SPECS: dict[str, dict[str, Any]] = {
     "EURJPY": {
         "raw_bps": 0.58, "p90_bps": 0.87, "std_markup_bps": 1.20, "key_embedded_bps": 0.58,
         "rt_comm_per_minlot": 0.07, "swap_l_bps": 0.6, "swap_s_bps": 2.1,
-        "min_lot_notional": 1080.0, "esma_lev": 20.0, "std_lev": 20.0,
+        "min_lot_notional": 1080.0, "esma_lev": 30.0, "std_lev": 30.0,
         "min_sl_usd": 4.10, "asset": "fx", "hold_sec": 16 * 3600,
     },
     "GBPJPY": {
         "raw_bps": 0.95, "p90_bps": 1.36, "std_markup_bps": 1.40, "key_embedded_bps": 0.95,
         "rt_comm_per_minlot": 0.07, "swap_l_bps": 0.7, "swap_s_bps": 2.4,
-        "min_lot_notional": 1270.0, "esma_lev": 20.0, "std_lev": 20.0,
+        "min_lot_notional": 1270.0, "esma_lev": 30.0, "std_lev": 30.0,
         "min_sl_usd": 5.20, "asset": "fx", "hold_sec": 16 * 3600,
     },
     # 0.01 lot XAUUSD = 1 troy oz (~$2,650 notional); realistic H4 1.5x ATR stop is ~$25/oz!
@@ -158,7 +160,9 @@ MODEL_TOKEN_PRICING: dict[str, tuple[float, float, float]] = {
     "gemini_4_neon": (1.25, 10.00, 0.125),       # Declared $1.25 / $10 / 1M
     "deepseek_flash": (0.15, 0.60, 0.003),
     "gpt_4o_mini": (0.15, 0.60, 0.075),
-    "claude_sonnet": (2.00, 10.00, 0.20),
+    "claude_opus": (4.00, 20.00, 0.20),
+    "claude_sonnet": (2.00, 10.00, 0.10),
+    "claude_haiku": (0.10, 0.50, 0.01),
 }
 
 
@@ -205,6 +209,10 @@ def estimate_api_cost_usd(
         in_p, out_p, cache_p = MODEL_TOKEN_PRICING["gpt_4o_mini"]
     elif "sonnet" in low:
         in_p, out_p, cache_p = MODEL_TOKEN_PRICING["claude_sonnet"]
+    elif "opus" in low:
+        in_p, out_p, cache_p = MODEL_TOKEN_PRICING["claude_opus"]
+    elif "haiku" in low:
+        in_p, out_p, cache_p = MODEL_TOKEN_PRICING["claude_haiku"]
     else:
         in_p, out_p, cache_p = (0.50, 3.00, 0.05)
 

@@ -5,7 +5,9 @@ PEER-REVIEW HARDENED:
   1. Uses exact Binance candle CLOSE timestamp `r[6]` (filters strictly `int(r[6]) < now_ms`).
   2. Uses exact 16 unique causal features matching training (`X[:, 15] = vol_accel`, zero duplicates!).
   3. Zero dependency on GPU training modules (`torch` not imported).
-  4. Hash-chains `prev_commitment_sha256` across entries so past records cannot be deleted or cherry-picked.
+  4. Hash-chains `prev_commitment_sha256` across entries, so editing one entry breaks the later ones. The chain alone
+     cannot show that a whole ledger was thrown away and restarted from GENESIS (this happened twice on 25 Dec 2026);
+     `audit_integrity.py` therefore also checks that every committed version is a prefix of the current one.
   5. `--verify` verifies every hash chain link, verifies `weights_sha256`, fetches NOW-CLOSED future
      candles from Binance for resolved entries (`now_ms > bar_close_ts + horizon`), scores real
      next-bar-open live OOS R return, and exits NONZERO (`sys.exit(1)`) on any integrity failure!

@@ -37,6 +37,7 @@ import train_nexus_v5 as nv5  # noqa: E402
 import train_nexus_v6 as nv6  # noqa: E402
 import train_nexus_v92_30yr_gpu as seq_eng  # noqa: E402
 import verify_open_weights as vow  # noqa: E402
+from snapshots import load_bars  # noqa: E402
 
 FX_SYMS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD"]
 FOLD_DIR = ROOT / "build" / "tradebench_wf6yr" / "wf_edge_folds"
@@ -44,30 +45,12 @@ PRE2024_OUT = ROOT / "data" / "models" / "nexus_v92_pre2024_edge.safetensors"
 
 
 def _load_h1_from_m1_f64(sym: str) -> dict[str, np.ndarray] | None:
-    f64 = nv5.find_f64_path(sym, nv6.SEARCH_DIRS)
-    if f64 is None:
+    """H1 bars and features from the same loader that makes the blind snapshots, so inputs mean the same in both."""
+    if nv5.find_f64_path(sym, nv6.SEARCH_DIRS) is None:
         return None
-    m1 = np.fromfile(f64, dtype=np.float64).reshape(-1, 11)
-    ts1 = m1[:, 0].astype(np.int64)
-    o1, h1, l1, c1, v1 = m1[:, 1], m1[:, 2], m1[:, 3], m1[:, 4], m1[:, 5]
-    # Resample M1 -> H1 cleanly
-    bkt = ts1 // 3600
-    nb = np.empty(len(ts1), dtype=bool)
-    nb[0] = True
-    nb[1:] = bkt[1:] != bkt[:-1]
-    starts = np.flatnonzero(nb)
-    ends = np.empty(len(starts), dtype=np.int64)
-    ends[:-1] = starts[1:] - 1
-    ends[-1] = len(ts1) - 1
-    ts_h = ts1[ends]
-    o_h = o1[starts]
-    c_h = c1[ends]
-    h_h = np.maximum.reduceat(h1, starts)
-    l_h = np.minimum.reduceat(l1, starts)
-    v_h = np.add.reduceat(np.maximum(v1, 1.0), starts)
-    # Realistic empirical FX spread proxy (`0.6 bps` major FX)
-    spr_h = np.maximum(c_h * 0.00006, (h_h - l_h) * 0.015)
-    return seq_eng.build_universal_16f(ts_h, o_h, h_h, l_h, c_h, v_h, horizon=6, cost_atr=0.0, real_spread=spr_h, real_tick_cvd=None)
+    q = load_bars(sym, 60)
+    return seq_eng.build_universal_16f(q["ts"], q["o"], q["h"], q["l"], q["c"], q["v"], horizon=6, cost_atr=0.0,
+                                       real_spread=q["spr"], real_tick_cvd=q["ofi"])
 
 
 def _write_safetensors(path: pathlib.Path, tensors: dict[str, np.ndarray], meta: dict[str, str]) -> None:

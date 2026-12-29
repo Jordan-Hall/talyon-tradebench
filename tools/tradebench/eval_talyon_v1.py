@@ -46,36 +46,13 @@ WEIGHTS_CANDIDATES = [
 ]
 
 
+FEATURES_16 = ("r1", "r3", "r6", "r12", "ema", "teff", "rsi", "clv", "wick", "ofi", "vol_z", "atr_sqz", "hurst",
+               "rng_atr", "spr", "vol_acc")
+
+
 def _snap_to_16f(snap: dict[str, Any]) -> np.ndarray:
-    """Build causal 16f vector strictly from the public blind `snap` payload (exact same data LLMs see!).
-    Uses full 6-bar tape range for CLV and preserves each distinct public z-score channel."""
-    z = snap["z"]
-    tape = [float(v) for v in snap.get("tape6", [100.0] * 6)]
-    t_hi, t_lo = max(tape), min(tape)
-    clv = float(np.clip(((2.0 * tape[-1] - t_hi - t_lo) / max(t_hi - t_lo, 1e-4)), -1.0, 1.0)) if (t_hi - t_lo) > 1e-6 else 0.0
-    # 6-bar tape wick/range asymmetry proxy from public tape6
-    step_d = [tape[i] - tape[i - 1] for i in range(1, len(tape))]
-    pos_s = sum(max(0.0, d) for d in step_d)
-    neg_s = sum(max(0.0, -d) for d in step_d)
-    wick_proxy = float(np.clip((pos_s - neg_s) / max(pos_s + neg_s, 1e-4), -1.0, 1.0))
-    return np.array([[
-        float(z.get("r1", 0.0)),
-        float(z.get("r3", 0.0)),
-        float(z.get("r6", 0.0)),
-        float(z.get("r12", float(z.get("r6", 0.0)))),
-        float(z.get("ema", 0.0)),
-        float(np.clip(float(z.get("teff", 0.0)), -1.0, 1.0)),
-        float(np.clip(float(z.get("rsi", 0.0)) / 2.0, -1.0, 1.0)),
-        clv,
-        float(z.get("wick", wick_proxy)),
-        float(z.get("of", z.get("ofi", 0.0))),
-        float(z.get("vol", z.get("vol_z", 0.0))),
-        float(z.get("atr_sqz", float(z.get("atr", 0.0)) * 0.5)),
-        float(z.get("hurst", 0.0)),
-        float(z.get("rng_atr", float(z.get("atr", 0.0)))),
-        float(z.get("spr", 0.02)),
-        float(z.get("vol_acc", 0.0)),
-    ]], dtype=np.float32)
+    """The model's 16 inputs, read by name from the public snapshot. A missing name is an error."""
+    return np.array([[float(snap["z"][k]) for k in FEATURES_16]], dtype=np.float32)
 
 
 def _nexus_exit_policy(p_buy: float, p_sell: float, thr: float, gap: float, side: str, cur_r: float) -> str:
@@ -194,6 +171,20 @@ def main() -> None:
     out_p = RESP_DIR / "talyon_owned_v92.json"
     out_p.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"Talyon Blind Stack (ZERO wrappers, end-to-end TradeLM on T001-T024) evaluated {len(preds)} items in {elapsed_ms:.1f} ms ({elapsed_ms/len(preds):.2f} ms/item) -> {out_p}")
+
+    ext_p = OUT_DIR / "extended_pack.json"
+    if ext_p.exists():
+        acts = {}
+        for it in json.loads(ext_p.read_text(encoding="utf-8"))["items"]:
+            z = vow._np_edge_forward(edge_tens, _snap_to_16f(it["snap"]))[0]
+            e = np.exp(z - z.max()); q = e / e.sum()
+            acts[it["id"]] = ("BUY" if q[0] >= e_thr and q[0] - q[1] >= e_gap else
+                              "SELL" if q[1] >= e_thr and q[1] - q[0] >= e_gap else "WAIT")
+        d = OUT_DIR / "extended_responses"
+        d.mkdir(exist_ok=True)
+        (d / "talyon_edge_v92.json").write_text(json.dumps({
+            **{k: v for k, v in out.items() if k != "predictions"},
+            "display_name": "Talyon Edge v9.2 (pre-2024 weights)", "predictions": acts}, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
